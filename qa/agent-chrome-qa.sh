@@ -119,6 +119,29 @@ fi
 python3 "$SOCIAL" xhs-note abc ' ' >/dev/null 2>&1 && bad "blank xsec_token accepted" "exit 0" \
   || ok "blank xsec_token rejected"
 
+head_ "T5c — XHS note with comments must return them (not an early empty list)"
+# 2026-12-01 regression: xhs-note returned as soon as the note body loaded; comments arrive
+# in a second request ~4-6 s later, so every note came back with 0 comments.
+python3 "$SOCIAL" xhs-search '温哥华 搬家' --route browser >"$TMP/xs.json" 2>"$TMP/xs.err"
+pick=$(python3 -c "
+import json,sys
+try: d=json.load(open('$TMP/xs.json'))['data']
+except Exception: sys.exit()
+def n(v):
+    try: return int(str(v).replace('+',''))
+    except Exception: return 0
+d=[x for x in d if n(x.get('comment_count'))>=10 and x.get('xsec_token')]
+print(d[0]['id'], d[0]['xsec_token']) if d else None")
+if [[ -z "$pick" ]]; then
+  bad "XHS comments" "no searchable note with >=10 comments ($(tail -1 "$TMP/xs.err" | cut -c1-70))"
+else
+  read -r nid ntok <<<"$pick"
+  python3 "$SOCIAL" xhs-note "$nid" "$ntok" --route browser >"$TMP/xn.json" 2>/dev/null
+  got=$(python3 -c "import json;d=json.load(open('$TMP/xn.json'));print(d['comments_returned'], d['comments_loaded'])" 2>/dev/null)
+  [[ "$got" =~ ^[1-9][0-9]*\ True$ ]] && ok "note $nid: comments_returned/loaded = $got" \
+    || bad "XHS comments" "note $nid gave '$got'"
+fi
+
 head_ "T6 — failures must be LOUD (exit != 0), never a silent empty result"
 if $AC fetch 'https://www.reddit.com/r/thissubdoesnotexist_qa12345/about.json' >/dev/null 2>"$TMP/404.err"; then
   bad "HTTP 404 handling" "exited 0 on a 404 — agents will treat this as 'no data found'"

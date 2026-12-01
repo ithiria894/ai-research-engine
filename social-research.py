@@ -805,7 +805,10 @@ XHS_NOTE_EXPRESSION = r"""
     comments_returned: Math.min(comments.length, COMMENT_LIMIT),
     comments_available_in_initial_state: comments.length,
     comments_has_more: Boolean(commentsBox?.hasMore),
-    comments_cursor: commentsBox?.cursor || null
+    comments_cursor: commentsBox?.cursor || null,
+    // Comments arrive in a second request a few seconds after the note body; until
+    // firstRequestFinish is true an empty list means "not loaded yet", not "no comments".
+    comments_loaded: commentsBox ? commentsBox.firstRequestFinish === true : true
   };
 })()
 """
@@ -835,6 +838,8 @@ def xhs_browser_note(note_id: str, xsec_token: str, comment_limit: int) -> None:
     target_id = tab.info["id"]
     try:
         deadline = time.time() + 60
+        comments_deadline = time.time() + 30  # cap on waiting for the comment request
+        comments_wait_started = None
         last: object = None
         while time.time() < deadline:
             last = tab.evaluate(expression)
@@ -846,7 +851,21 @@ def xhs_browser_note(note_id: str, xsec_token: str, comment_limit: int) -> None:
                 die(f"XHS redirected away from the note (to {last.get('url')}): note deleted/private, "
                     "xsec_token expired, or login required. Re-run xhs-search for a fresh token.", reason="blocked")
             if isinstance(last, dict) and last.get("status") == "ok":
-                log_event("external_result", route="agent_chrome_tab", comments=last.get("comments_returned"))
+                if comment_limit > 0 and not last.get("comments_loaded") and time.time() < comments_deadline:
+                    # Note body is ready but the comment request has not finished yet (2026-12-01:
+                    # took ~4-6 s on rednote.com; returning early gave 0 comments on every note).
+                    if comments_wait_started is None:
+                        comments_wait_started = time.time()
+                        log_event("decision", route="agent_chrome_tab", action="wait_for_comments")
+                    time.sleep(0.5)
+                    continue
+                if comment_limit > 0 and not last.get("comments_loaded"):
+                    log_event("external_error", route="agent_chrome_tab", reason="comments_not_loaded",
+                              waited_s=round(time.time() - (comments_wait_started or time.time()), 1))
+                    print("social-research: warning: comments did not finish loading; comments_loaded=false "
+                          "means the empty list is NOT evidence of zero comments", file=sys.stderr)
+                log_event("external_result", route="agent_chrome_tab", comments=last.get("comments_returned"),
+                          comments_loaded=last.get("comments_loaded"))
                 print(json.dumps({"route": "agent-chrome", **last}, ensure_ascii=False, indent=2))
                 return
             time.sleep(0.5)
