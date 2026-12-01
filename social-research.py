@@ -45,6 +45,13 @@ AGENT_CHROME = Path.home() / ".local/bin/agent-chrome.py"
 SOURCE_REGISTRY = Path(__file__).with_name("community-sources.json")
 SCRAPECREATORS_BASE = "https://api.scrapecreators.com"
 TIKHUB_BASE = "https://api.tikhub.io"
+# Xiaohongshu web origin. Since late 2026 overseas visitors to xiaohongshu.com are sent to
+# www.rednote.com (same notes; login offers +1 phone, Google, Apple, QR). The account Nicole
+# logged in on 2026-12-01 holds its session on rednote.com only; xiaohongshu.com still shows a
+# +86-only login wall in the same Agent Chrome profile. Verified 2026-12-01: same query returned
+# 44 feeds on rednote.com and a login wall on xiaohongshu.com. Override with XHS_WEB_ORIGIN.
+XHS_WEB_ORIGIN = os.environ.get("XHS_WEB_ORIGIN", "https://www.rednote.com").rstrip("/")
+XHS_LOGIN_MARKERS = ("登录后查看", "登录后发现更多精彩内容", "登入後查看", "登入後發現更多精彩內容")
 COLLEGE_CONFIDENTIAL_BASE = "https://talk.collegeconfidential.com"
 BC_TRANSFER_API = "https://api.bctransferguide.ca/tcs/custom/ui/v1.9/agreementws"
 
@@ -681,7 +688,7 @@ def xhs_browser_search(query: str) -> None:
     ac = load_agent_chrome()
     if not ac.try_http_json("/json/version", timeout=2):
         die("Agent Chrome is not running; start it with: agent-chrome.py start", 2, reason="unconfigured")
-    url = "https://www.xiaohongshu.com/search_result?" + urllib.parse.urlencode(
+    url = f"{XHS_WEB_ORIGIN}/search_result?" + urllib.parse.urlencode(
         {"keyword": query, "source": "web_explore_feed"}
     )
     tab = ac.open_tab(url, wait=True)
@@ -694,7 +701,7 @@ def xhs_browser_search(query: str) -> None:
           const box = window.__INITIAL_STATE__?.search?.feeds;
           const feeds = box ? (box.value ?? box._value) : null;
           const body = document.body?.innerText || '';
-          if (body.includes('登录后查看搜索结果') || body.includes('登录后发现更多精彩内容')) {
+          if (LOGIN_MARKERS.some(m => body.includes(m))) {
             return {status: 'login_required', feeds: []};
           }
           if (!Array.isArray(feeds)) return {status: 'loading', feeds: []};
@@ -714,7 +721,7 @@ def xhs_browser_search(query: str) -> None:
               collected_count: m.collectedCount ?? null,
               cover: cover.urlDefault || cover.url || null,
               url: x.id && x.xsecToken
-                ? `https://www.xiaohongshu.com/explore/${x.id}?xsec_token=${encodeURIComponent(x.xsecToken)}&xsec_source=pc_feed`
+                ? `XHS_ORIGIN/explore/${x.id}?xsec_token=${encodeURIComponent(x.xsecToken)}&xsec_source=pc_feed`
                 : null
             };
           });
@@ -722,7 +729,8 @@ def xhs_browser_search(query: str) -> None:
           if (/没有找到|暂无相关|换个词试试/.test(body)) return {status: 'empty', feeds: []};
           return {status: 'loading', feeds: []};
         })()
-        """
+        """.replace("LOGIN_MARKERS", json.dumps(XHS_LOGIN_MARKERS, ensure_ascii=False)).replace(
+            "XHS_ORIGIN", XHS_WEB_ORIGIN)
         while time.time() < deadline:
             state = tab.evaluate(expression)
             if isinstance(state, dict) and state.get("status") == "login_required":
@@ -744,7 +752,7 @@ def xhs_browser_search(query: str) -> None:
 XHS_NOTE_EXPRESSION = r"""
 (() => {
   const body = document.body?.innerText || '';
-  if (body.includes('登录后查看') || body.includes('登录后发现更多精彩内容'))
+  if (LOGIN_MARKERS.some(m => body.includes(m)))
     return {status: 'login_required'};
   // A missing note, bad xsec_token or blocked view redirects away from /explore/<id>;
   // without this check an empty placeholder entry was reported as status ok.
@@ -814,10 +822,11 @@ def xhs_browser_note(note_id: str, xsec_token: str, comment_limit: int) -> None:
     if not ac.try_http_json("/json/version", timeout=2):
         die("Agent Chrome is not running; start it with: agent-chrome.py start", 2, reason="unconfigured")
     url = (
-        f"https://www.xiaohongshu.com/explore/{urllib.parse.quote(note_id, safe='')}?"
+        f"{XHS_WEB_ORIGIN}/explore/{urllib.parse.quote(note_id, safe='')}?"
         + urllib.parse.urlencode({"xsec_token": xsec_token, "xsec_source": "pc_feed"})
     )
     expression = (XHS_NOTE_EXPRESSION
+                  .replace("LOGIN_MARKERS", json.dumps(XHS_LOGIN_MARKERS, ensure_ascii=False))
                   .replace("NOTE_ID_JSON", json.dumps(note_id))
                   .replace("NOTE_ID_RAW", json.dumps(urllib.parse.quote(note_id, safe='')))
                   .replace("COMMENT_LIMIT", str(max(0, min(comment_limit, 100)))))
