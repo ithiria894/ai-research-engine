@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "updated_at": "2026-10-30",
+  "updated_at": "2026-12-14",
   "routing_policy": {
     "mode": "llm_selected_phonebook",
     "rule": "The LLM reads the question and proposes every source that may contain useful or unexpected information. Nicole can add or remove sources before collection.",
@@ -592,6 +592,120 @@
         "evidence": "Plain curl gets 403 ChallengeRequiredError; the openreview.net origin passes the challenge itself (clearance cookie lasts minutes). Cold-tab test returned notes on attempt 1."
       },
       "bias_notes": "Only venues that use OpenReview (mostly ML); reviews are public only where the venue publishes them."
+    },
+    {
+      "id": "prtimes",
+      "name": "PR TIMES",
+      "domains": [
+        "prtimes.jp"
+      ],
+      "topic_tags": [
+        "press-releases",
+        "japan",
+        "companies",
+        "market-maps",
+        "chaos-maps",
+        "products"
+      ],
+      "region_tags": [
+        "japan"
+      ],
+      "languages": [
+        "ja"
+      ],
+      "source_kinds": [
+        "press-release",
+        "company-announcement"
+      ],
+      "routing_keywords": [
+        "prtimes",
+        "press release",
+        "プレスリリース",
+        "カオスマップ",
+        "chaos map",
+        "japan startup",
+        "新サービス"
+      ],
+      "access": {
+        "read": "public_first_party_api",
+        "search": "public_first_party_api",
+        "account": "not_required",
+        "credential_ref": null,
+        "session_profile": null
+      },
+      "routes": {
+        "discovery": [
+          "first-party keyword search API: GET https://prtimes.jp/api/keyword_search.php/search?keyword=<kw>&page=<n>&limit=40 -> data.{current_page,last_page,total,release_list[company_name,title,released_at,release_url]}; page 1..last_page; release_url is relative (prefix https://prtimes.jp)"
+        ],
+        "search": [
+          "python3 -I ~/MyGithub/startup-research/route/raw/map-catalog/prtimes_search.py KEYWORD SLUG (resumable, raw JSON per page + tidy TSV)"
+        ],
+        "thread": [
+          "release page https://prtimes.jp/main/html/rd/p/<id>.html (curl or r.jina.ai)"
+        ]
+      },
+      "verification": {
+        "date": "2026-12-14",
+        "status": "working",
+        "evidence": "keyword カオスマップ: total 2,070, all 52 pages returned JSON. Found in JS bundle site-name-*.js (searchPressReleaseListByKeyword, basePath /api/keyword_search.php); the HTML search page only renders 40 and loads more via JS."
+      },
+      "bias_notes": "Results include releases that only mention the keyword in the body; filter on title. Paid press-release channel: companies self-publish, so it over-represents firms doing PR."
+    },
+    {
+      "id": "cbinsights-research",
+      "name": "CB Insights Research (free articles)",
+      "domains": [
+        "cbinsights.com"
+      ],
+      "topic_tags": [
+        "market-maps",
+        "startups",
+        "venture",
+        "industry-landscapes",
+        "technology"
+      ],
+      "region_tags": [
+        "global",
+        "us"
+      ],
+      "languages": [
+        "en"
+      ],
+      "source_kinds": [
+        "research-firm",
+        "market-map"
+      ],
+      "routing_keywords": [
+        "cb insights",
+        "market map",
+        "landscape",
+        "startup map"
+      ],
+      "access": {
+        "read": "public_page",
+        "search": "category_archive_pages",
+        "account": "not_required",
+        "credential_ref": null,
+        "session_profile": null
+      },
+      "routes": {
+        "discovery": [
+          "category archive https://www.cbinsights.com/research/market-map/page/<n>/ via https://r.jina.ai/<url> (retry on intermittent 403/503)",
+          "monthly sitemaps https://www.cbinsights.com/research/sitemap-pt-post-YYYY-MM.xml (plain curl works; index at /research/sitemap.xml)"
+        ],
+        "search": [
+          "python3 -I ~/MyGithub/startup-research/route/raw/map-catalog/parse_cbi.py (archive pages -> one row per post with date)"
+        ],
+        "thread": [
+          "article page via r.jina.ai"
+        ]
+      },
+      "verification": {
+        "date": "2026-12-14",
+        "status": "working",
+        "evidence": "Market Map archive 17 pages, 406 posts parsed with dates. WordPress REST /research/wp-json/wp/v2/* returns 403 (CloudFront) from this machine."
+      },
+      "bias_notes": "Only free research briefs; paid platform maps are not listed."
     }
   ]
 }

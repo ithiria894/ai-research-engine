@@ -94,6 +94,7 @@ agent-chrome.py open 'https://www.reddit.com/search/?q=QUERY&type=comments'
 ```
 其他登入牆網站先找佢本身喺 browser 內用緊嘅 JSON API、tRPC、GraphQL 或
 Next/RSC payload；用 Agent Chrome 原頁面 `fetch(..., {credentials:'include'})` 取結構化資料。
+公開網站（唔使登入）都一樣：先搵 HTML 內嵌數據（`__NEXT_DATA__`、React Query hydration 嘅 `queryKey`／`lastPage`）同 JS bundle 入面嘅 `basePath`／`path:`／`/api/`，例如 PR TIMES 搜尋頁只出 40 條，背後 API 一次攞晒 2,070 條（2026-12-14）。**搵到就即刻寫入 `community-sources.json`**（endpoint、參數、分頁、點搵到、核實日期），下個 session 唔使再燒 token 拆（Nicole 2026-12-14：「全部都寫低……就唔使下下喺度搞 browser」）。自己拆之前先睇人哋拆咗未（2026-12-14 經 GitHub API 查，星數當日）：`yt-dlp/yt-dlp`、`mikf/gallery-dl`（每個網站一個 extractor，source 就係 API 點叫）；`alexgaoth/awesome-reverse-engineered`（約 1,900 星，索引 1.7 萬個拆封閉 app 嘅工具）；`APIs-guru/openapi-directory`（多數官方 API 嘅 OpenAPI 定義）。自己拆嘅工具：`alufers/mitmproxy2swagger`（錄流量出 API 文件）。
 **DOM extraction 只係最後退路，唔係 crawler；唔並行掃頁。** 有需要可以抽 cookie 出嚟用（例如 X 嘅 `auth_token`/`ct0` 畀 Bird 用）：一律存 gopass，唔入 repo，唔印出嚟（Nicole 2026-10-30：「我哋搵到，我哋用到就得㗎喇…咩方法都要用」）。
 E2E：`bash qa/agent-chrome-qa.sh`（14 assertion）。
 
