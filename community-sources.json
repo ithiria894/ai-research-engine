@@ -706,6 +706,60 @@
         "evidence": "Market Map archive 17 pages, 406 posts parsed with dates. WordPress REST /research/wp-json/wp/v2/* returns 403 (CloudFront) from this machine."
       },
       "bias_notes": "Only free research briefs; paid platform maps are not listed."
+    },
+    {
+      "id": "devpost",
+      "name": "Devpost (hackathon listings)",
+      "domains": [
+        "devpost.com"
+      ],
+      "topic_tags": [
+        "hackathons",
+        "developer-ecosystem",
+        "demand-signals",
+        "sponsors",
+        "prizes"
+      ],
+      "region_tags": [
+        "global"
+      ],
+      "languages": [
+        "en"
+      ],
+      "source_kinds": [
+        "event-listing"
+      ],
+      "routing_keywords": [
+        "hackathon",
+        "devpost",
+        "challenge",
+        "prize",
+        "sponsor"
+      ],
+      "access": {
+        "read": "public_first_party_api",
+        "search": "public_first_party_api",
+        "account": "not_required",
+        "credential_ref": null,
+        "session_profile": null
+      },
+      "routes": {
+        "discovery": [
+          "GET https://devpost.com/api/hackathons?page=<n>&per_page=20&status[]=upcoming&status[]=open&status[]=ended&search=<kw> -> JSON {hackathons[title,url,submission_period_dates,themes[],prize_amount (HTML),organization_name,registrations_count], meta.total_count}"
+        ],
+        "search": [
+          "curl the API above (add -A 'Mozilla/5.0')"
+        ],
+        "thread": [
+          "hackathon page URL from JSON"
+        ]
+      },
+      "verification": {
+        "date": "2026-12-14",
+        "status": "working",
+        "evidence": "search=AI, status upcoming+open: total_count 73, first page returned 20 hackathons with themes and prizes."
+      },
+      "bias_notes": "Mostly sponsor/platform promotion hackathons (API credits); prize_amount contains HTML; not a demand signal by itself."
     }
   ]
 }
