@@ -760,6 +760,218 @@
         "evidence": "search=AI, status upcoming+open: total_count 73, first page returned 20 hackathons with themes and prizes."
       },
       "bias_notes": "Mostly sponsor/platform promotion hackathons (API credits); prize_amount contains HTML; not a demand signal by itself."
+    },
+    {
+      "id": "apart-research",
+      "name": "Apart Research sprints (AI-safety research hackathons)",
+      "domains": [
+        "apartresearch.com"
+      ],
+      "topic_tags": [
+        "hackathons",
+        "ai-safety",
+        "research-funding",
+        "demand-signals",
+        "sponsors"
+      ],
+      "region_tags": [
+        "global"
+      ],
+      "languages": [
+        "en"
+      ],
+      "source_kinds": [
+        "event-listing"
+      ],
+      "routing_keywords": [
+        "apart",
+        "sprint",
+        "ai safety hackathon",
+        "research sprint"
+      ],
+      "access": {
+        "read": "public_first_party_web",
+        "search": "public_first_party_web",
+        "account": "not_required",
+        "credential_ref": null,
+        "session_profile": null
+      },
+      "routes": {
+        "discovery": [
+          "GET https://apartresearch.com/sitemap.xml -> every /sprints/<slug> and /sprints/projects/<slug>",
+          "GET https://apartresearch.com/sprints/projects/index.json -> {sprints:[[slug,title,start,n_projects]], projects:[[slug,title,team,sprint_idx,award,keywords]]} (the site search index; all 2,021 projects in one call)"
+        ],
+        "search": [
+          "curl index.json above, filter locally"
+        ],
+        "thread": [
+          "GET https://apartresearch.com/sprints/<slug> (Next.js SSR): JSON-LD Event (name/description/dates); header dl Sign-ups / Projects submitted; tab panels div[role=tabpanel][id$=-panel-overview|resources|guidelines]; sections aria-labelledby people-*-organizers/judges. Collector: ~/MyGithub/startup-research/route/raw/hackathons/apart_collect.py"
+        ]
+      },
+      "verification": {
+        "date": "2026-12-14",
+        "status": "working",
+        "evidence": "64 sprint pages + index.json 2,021 projects fetched; signups parsed for 55/64."
+      },
+      "bias_notes": "AI-safety research only; sponsors/prize text structured only on 2026 pages, older pages free text."
+    },
+    {
+      "id": "lablab",
+      "name": "lablab.ai hackathons (now starfieldlabs.ai)",
+      "domains": [
+        "lablab.ai",
+        "starfieldlabs.ai"
+      ],
+      "topic_tags": [
+        "hackathons",
+        "developer-ecosystem",
+        "sponsors"
+      ],
+      "region_tags": [
+        "global"
+      ],
+      "languages": [
+        "en"
+      ],
+      "source_kinds": [
+        "event-listing"
+      ],
+      "routing_keywords": [
+        "lablab",
+        "starfield",
+        "ai hackathon"
+      ],
+      "access": {
+        "read": "public_archive",
+        "search": "public_archive",
+        "account": "not_required",
+        "credential_ref": null,
+        "session_profile": null
+      },
+      "routes": {
+        "discovery": [
+          "lablab.ai now 30x-redirects to starfieldlabs.ai/ai-hackathons (only ~30 curated events). Full history via Wayback CDX: url=lablab.ai/event/ matchType=prefix collapse=urlkey filter=statuscode:200 showResumeKey=true (regex filter => 503)"
+        ],
+        "search": [
+          "Wayback CDX per slug: url=lablab.ai/event/<slug> filter=statuscode:200 limit=-1 -> last 200 capture"
+        ],
+        "thread": [
+          "https://web.archive.org/web/<ts>id_/<original> -> <script id=__NEXT_DATA__> props.pageProps{event{name,startAt,endAt,techs,sponsors,eventPrizes},participantsDB,totalTeamsNumber,submissions}. Late-2025 captures are App Router (no __NEXT_DATA__). Collector: startup-research/route/raw/hackathons/lablab_collect.py"
+        ]
+      },
+      "verification": {
+        "date": "2026-12-14",
+        "status": "working",
+        "evidence": "CDX 21,443 URLs -> 144 event slugs; Wayback rate-limits (429) -> keep >=4 s between calls."
+      },
+      "bias_notes": "Platform/sponsor-tech promotion hackathons (OpenAI, IBM, Llama...), like Devpost."
+    },
+    {
+      "id": "cerebral-valley",
+      "name": "Cerebral Valley events & hackathons (SF AI community)",
+      "domains": [
+        "cerebralvalley.ai",
+        "api.cerebralvalley.ai"
+      ],
+      "topic_tags": [
+        "hackathons",
+        "events",
+        "sponsors",
+        "sf-ai-community"
+      ],
+      "region_tags": [
+        "global"
+      ],
+      "languages": [
+        "en"
+      ],
+      "source_kinds": [
+        "event-listing"
+      ],
+      "routing_keywords": [
+        "cerebral valley",
+        "sf hackathon",
+        "ai event"
+      ],
+      "access": {
+        "read": "public_first_party_api",
+        "search": "public_first_party_api",
+        "account": "not_required",
+        "credential_ref": null,
+        "session_profile": null
+      },
+      "routes": {
+        "discovery": [
+          "GET https://cerebralvalley.ai/sitemap.xml -> /e/<slug> events and /e/<slug>/hackathon/gallery/<n> (one per submitted project => submission count)",
+          "https://cerebralvalley.ai/hackathons RSC initialData.events: curated showcase with isHackathon + hosts"
+        ],
+        "search": [
+          "no public list/search endpoint found; enumerate via sitemap"
+        ],
+        "thread": [
+          "GET https://api.cerebralvalley.ai/v1/event/<slug> (no auth) -> {event{title,descriptionSummary,description(TipTap JSON),startDateTime,endDateTime,city,isPlatformHackathon,capacity},hosts[]}. /v1/event/<slug>/partners returns empty string. Collector: startup-research/route/raw/hackathons/cerebralvalley_collect.py"
+        ]
+      },
+      "verification": {
+        "date": "2026-12-14",
+        "status": "working",
+        "evidence": "sitemap 11,126 URLs -> 196 events (78 with galleries); API returned event JSON without auth."
+      },
+      "bias_notes": "Only events run on CV platform (big-lab co-hosted SF/NYC/London hackathons); also non-hackathon dinners/meetups."
+    },
+    {
+      "id": "uk-aisi-grants",
+      "name": "UK AI Security Institute grant programmes + Alignment Project research agenda",
+      "domains": [
+        "aisi.gov.uk",
+        "alignmentproject.aisi.gov.uk"
+      ],
+      "topic_tags": [
+        "grants",
+        "ai-safety",
+        "research-funding",
+        "demand-signals",
+        "government"
+      ],
+      "region_tags": [
+        "global"
+      ],
+      "languages": [
+        "en"
+      ],
+      "source_kinds": [
+        "event-listing"
+      ],
+      "routing_keywords": [
+        "aisi",
+        "alignment project",
+        "challenge fund",
+        "ai security institute grants"
+      ],
+      "access": {
+        "read": "public_first_party_web",
+        "search": "public_first_party_web",
+        "account": "not_required",
+        "credential_ref": null,
+        "session_profile": null
+      },
+      "routes": {
+        "discovery": [
+          "https://www.aisi.gov.uk/grants (programmes), https://www.aisi.gov.uk/grants/example-projects"
+        ],
+        "search": [
+          "none"
+        ],
+        "thread": [
+          "https://alignmentproject.aisi.gov.uk/research-area/<slug> (11 areas; problem titles in h2 or h4 + \"Problem summary:\"/\"Why this matters:\"). Collector: startup-research/route/raw/hackathons/aisi_collect.py"
+        ]
+      },
+      "verification": {
+        "date": "2026-12-14",
+        "status": "working",
+        "evidence": "4 pages + 11 research areas fetched; 51 problem statements parsed."
+      },
+      "bias_notes": "No public list of funded grantees on these pages (Alignment Project says >60 projects, £27M, first round)."
     }
   ]
 }
